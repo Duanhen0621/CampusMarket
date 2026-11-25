@@ -136,6 +136,9 @@ export PATH="$HOME/.local/bin:$PATH"
 - Quick Tunnel 每次启动地址都会变，适合一次性演示
 - 图片仍然保存在本机 `backend/static/uploads/`，不会丢失
 - 演示结束后一定关闭隧道；链接有效期内任何拿到地址的人都能访问
+- 如果提示 `server misbehaving`，是系统 DNS 临时故障，脚本会自动重试；持续失败可执行 `getent hosts api.trycloudflare.com` 检查
+- 如果提示 `HTTP 429`，是 Cloudflare 限制了 Quick Tunnel 的创建频率，等待 5～10 分钟后再试
+- 隧道默认使用 HTTP/2，避免部分网络环境下 QUIC 握手超时
 - 使用的演示账号：`20260000`（超级管理员，密码同号）、`20260001`～`20260003`（学生，密码同号）
 
 ## 运行测试

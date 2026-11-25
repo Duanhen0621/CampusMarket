@@ -16,8 +16,8 @@ cleanup() {
   echo
   echo "正在停止演示服务..."
   if [ -n "$TUNNEL_PID" ]; then kill "$TUNNEL_PID" 2>/dev/null || true; fi
-  if [ -n "$PREVIEW_PID" ]; then kill "$PREVIEW_PID" 2>/dev/null || true; fi
-  if [ -n "$BACKEND_PID" ]; then kill "$BACKEND_PID" 2>/dev/null || true; fi
+  if [ -n "$PREVIEW_PID" ]; then kill -- -"$PREVIEW_PID" 2>/dev/null || true; fi
+  if [ -n "$BACKEND_PID" ]; then kill -- -"$BACKEND_PID" 2>/dev/null || true; fi
   wait 2>/dev/null || true
 }
 trap cleanup EXIT INT TERM
@@ -29,7 +29,7 @@ if [ ! -x .venv/bin/python ]; then
 fi
 
 echo "启动后端 (127.0.0.1:8000)..."
-.venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 \
+setsid .venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 \
   >"$LOG_DIR/backend.log" 2>&1 &
 BACKEND_PID=$!
 
@@ -55,7 +55,7 @@ npm run build >"$LOG_DIR/frontend-build.log" 2>&1 || {
 }
 
 echo "启动前端预览 (127.0.0.1:8080)..."
-npm run preview -- --host 127.0.0.1 --port 8080 \
+setsid npm run preview -- --host 127.0.0.1 --port 8080 \
   >"$LOG_DIR/frontend.log" 2>&1 &
 PREVIEW_PID=$!
 
@@ -90,5 +90,43 @@ echo
 echo "启动 Cloudflare Quick Tunnel..."
 echo "提示：公网链接有效期内，任何拿到链接的人都可以访问，请演示结束后 Ctrl+C 关闭。"
 echo
-cloudflared tunnel --url http://127.0.0.1:8080 --no-autoupdate 2>&1 \
-  | tee "$LOG_DIR/tunnel.log"
+
+attempt=1
+max_attempts=3
+while [ "$attempt" -le "$max_attempts" ]; do
+  echo "Cloudflare Tunnel 启动（第 $attempt 次）..."
+  set +e
+  cloudflared tunnel --url http://127.0.0.1:8080 --no-autoupdate --protocol http2 2>&1 \
+    | tee "$LOG_DIR/tunnel.log"
+  status=${PIPESTATUS[0]}
+  set -e
+
+  if [ "$status" -eq 0 ] || [ "$status" -eq 130 ]; then
+    exit "$status"
+  fi
+
+  if grep -q "status 429" "$LOG_DIR/tunnel.log"; then
+    echo
+    echo "Cloudflare 限制了 Quick Tunnel 的创建频率（HTTP 429）。"
+    echo "请等待 5～10 分钟后再试；如果经常遇到，建议改用 Named Tunnel。"
+    break
+  fi
+
+  if grep -q "failed to request quick Tunnel" "$LOG_DIR/tunnel.log"; then
+    echo
+    echo "无法连接 Cloudflare API，可能是 DNS 或网络临时故障。"
+    if [ "$attempt" -lt "$max_attempts" ]; then
+      echo "10 秒后自动重试..."
+      sleep 10
+    fi
+  else
+    echo "隧道异常退出（退出码 $status），日志：$LOG_DIR/tunnel.log"
+    break
+  fi
+  attempt=$((attempt + 1))
+done
+
+echo
+echo "隧道启动失败。可先检查网络和 DNS："
+echo "  getent hosts api.trycloudflare.com"
+echo "  curl -I https://api.trycloudflare.com"
