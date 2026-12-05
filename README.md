@@ -12,9 +12,9 @@ backend/
   tests/          pytest 接口测试
   static/uploads/ 上传图片
 frontend/         Vue 3 前端（views / components / router / stores / api）
-scripts/          start_demo.sh、install_cloudflared.sh
+scripts/          setup_demo.sh/.bat、start_demo.sh、install_cloudflared.sh
 resource/         E-R 图、UML 类图、流转图
-tools/            图表生成、演示数据脚本
+tools/            图表生成、数据库初始化、演示数据脚本
 ```
 
 ## 快速启动
@@ -40,6 +40,34 @@ npm run dev
 - 前端：<http://127.0.0.1:5173>
 - 接口文档：<http://127.0.0.1:8000/docs>
 - 健康检查：<http://127.0.0.1:8000/api/v1/health>
+
+## 新组员初始化（建表 + 演示数据）
+
+新电脑只需要配置好 MySQL，执行一次初始化脚本即可建库、建表并写入演示数据：
+
+```bash
+# Linux / macOS
+./scripts/setup_demo.sh
+
+# Windows（或 Git Bash 里用上面的 sh）
+scripts\setup_demo.bat
+```
+
+首次运行会创建 `backend/.venv`、安装后端依赖、创建 `CampusMarket` 数据库、执行 Alembic 迁移，并写入：
+
+- 10 个演示用户、24 件商品、20 条留言、16 条收藏
+- 7 个订单、8 条举报、6 条管理员申请
+- 24 张自动生成的商品演示图片
+
+需要清空旧数据重新生成时加 `--reset`（Windows 传 `--reset`）。
+
+演示账号（密码均与学号相同）：
+
+- **超级管理员**：`20260000`（平台管理员）
+- **管理员**：`20260001` 阿杰、`20260003`（无昵称）
+- **学生**：`20260002` 小满、`20260004` 小雨、`20260005` 阿哲、`20260006` 栗子、`20260007` 木木、`20260008` 安然、`20260009` 子涵
+
+如果 MySQL 账号没有建库权限，请先手动创建 `CampusMarket` 数据库（utf8mb4），再重新运行脚本。
 
 ## 演示与公网访问
 
