@@ -141,3 +141,18 @@ def test_upload_image(client, student):
         ).status_code
         == 401
     )
+
+
+def test_admin_previews_pending_item(client, student, admin):
+    item_id = create_item(client, student, title="待审核预览商品")
+
+    assert client.get(f"/api/v1/items/{item_id}").status_code == 404
+    assert (
+        client.get(f"/api/v1/admin/items/{item_id}", headers=student).status_code
+        == 403
+    )
+
+    preview = client.get(f"/api/v1/admin/items/{item_id}", headers=admin)
+    assert preview.status_code == 200
+    assert preview.json()["data"]["title"] == "待审核预览商品"
+    assert preview.json()["data"]["status"] == 0
