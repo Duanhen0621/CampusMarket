@@ -17,7 +17,7 @@ from app.models.user import User
 TEST_DB_NAME = os.getenv("TEST_DB_NAME", "CampusMarketTest")
 
 _url = make_url(settings.database_url)
-_server_url = _url.set(database=None)
+_server_url = _url.set(database="")
 _admin_engine = create_engine(_server_url, isolation_level="AUTOCOMMIT")
 with _admin_engine.connect() as connection:
     connection.execute(
