@@ -37,6 +37,12 @@ def pending_items(
     )
 
 
+@router.get("/items/{item_id}", response_model=ApiResponse[ItemOut])
+def get_item_for_review(item_id: int, db: Session = Depends(get_db)):
+    item = item_service.get_item_or_404(db, item_id)
+    return ApiResponse(data=item_service.to_item_out(item))
+
+
 @router.put("/items/{item_id}/audit", response_model=ApiResponse[dict])
 def audit_item(
     item_id: int,

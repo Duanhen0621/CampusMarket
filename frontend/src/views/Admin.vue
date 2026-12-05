@@ -6,7 +6,16 @@
         <el-tab-pane label="商品审核" name="audit">
           <el-table empty-text=" " v-loading="loading" :data="pendingItems" border>
             <el-table-column prop="id" label="ID" width="70" />
-            <el-table-column prop="title" label="标题" />
+            <el-table-column label="标题" min-width="180">
+              <template #default="{ row }">
+                <el-link
+                  type="primary"
+                  @click="$router.push({ name: 'item-detail', params: { id: row.id }, query: { preview: '1' } })"
+                >
+                  {{ row.title }}
+                </el-link>
+              </template>
+            </el-table-column>
             <el-table-column label="发布者" width="130">
               <template #default="{ row }">
                 {{ row.publisher_display_name || '#' + row.user_id }}
@@ -20,8 +29,14 @@
             <el-table-column label="发布时间" width="180">
               <template #default="{ row }">{{ formatTime(row.created_at) }}</template>
             </el-table-column>
-            <el-table-column label="操作" width="180">
+            <el-table-column label="操作" width="250">
               <template #default="{ row }">
+                <el-button
+                  size="small"
+                  @click="$router.push({ name: 'item-detail', params: { id: row.id }, query: { preview: '1' } })"
+                >
+                  查看
+                </el-button>
                 <el-button size="small" type="success" @click="audit(row, 1)">
                   通过
                 </el-button>

@@ -12,6 +12,21 @@
     </el-result>
 
     <template v-else-if="item">
+      <el-alert
+        v-if="isPreview"
+        class="preview-alert"
+        type="warning"
+        :closable="false"
+        show-icon
+      >
+        <template #title>
+          管理员预览 · {{ statusText }}
+          <span v-if="item.reject_reason">
+            （驳回原因：{{ item.reject_reason }}）
+          </span>
+        </template>
+      </el-alert>
+
       <el-card shadow="never">
         <el-row :gutter="24">
           <el-col :xs="24" :md="10">
@@ -36,6 +51,9 @@
             </div>
             <el-descriptions :column="1" border style="margin-top: 16px">
               <el-descriptions-item label="类型">{{ typeText }}</el-descriptions-item>
+              <el-descriptions-item v-if="isPreview" label="审核状态">
+                <el-tag :type="statusTagType">{{ statusText }}</el-tag>
+              </el-descriptions-item>
               <el-descriptions-item label="发布者">
                 {{ item.publisher_display_name || '#' + item.user_id }}
               </el-descriptions-item>
@@ -46,7 +64,22 @@
                 {{ item.description || '暂无描述' }}
               </el-descriptions-item>
             </el-descriptions>
-            <div class="detail-actions">
+            <div v-if="isPreview" class="detail-actions">
+              <template v-if="item.status === 0">
+                <el-button
+                  type="success"
+                  :loading="auditing"
+                  @click="audit(1)"
+                >
+                  审核通过
+                </el-button>
+                <el-button type="danger" :loading="auditing" @click="audit(2)">
+                  驳回
+                </el-button>
+              </template>
+              <el-button @click="router.push('/admin')">返回审核列表</el-button>
+            </div>
+            <div v-else class="detail-actions">
               <el-button type="primary" @click="createOrder">{{ actionText }}</el-button>
               <el-button :loading="favoriting" @click="toggleFavorite">
                 {{ favorited ? '取消收藏' : '收藏' }}
@@ -59,7 +92,7 @@
         </el-row>
       </el-card>
 
-      <el-card shadow="never" style="margin-top: 16px">
+      <el-card v-if="!isPreview" shadow="never" style="margin-top: 16px">
         <h3 class="panel-title">留言</h3>
         <div v-for="message in messages" :key="message.id" class="message">
           <span class="message-user">
@@ -108,6 +141,19 @@ const messageInput = ref('')
 const favorited = ref(false)
 const sending = ref(false)
 const favoriting = ref(false)
+const auditing = ref(false)
+
+const isPreview = computed(
+  () => route.query.preview === '1' && auth.isAdmin,
+)
+
+const statusText = computed(
+  () => ({ 0: '待审核', 1: '展示中', 2: '已驳回', 3: '已下架' })[item.value?.status] || '',
+)
+
+const statusTagType = computed(
+  () => ({ 0: 'warning', 1: 'success', 2: 'danger', 3: 'info' })[item.value?.status] || 'info',
+)
 
 const typeText = computed(
   () => ({ 1: '出售', 2: '求购', 3: '交换' })[item.value?.type] || '闲置',
@@ -125,7 +171,10 @@ function formatTime(value) {
 async function load() {
   loading.value = true
   try {
-    const { data } = await http.get(`/items/${route.params.id}`)
+    const url = isPreview.value
+      ? `/admin/items/${route.params.id}`
+      : `/items/${route.params.id}`
+    const { data } = await http.get(url)
     item.value = data.data
     activeCover.value = data.data.cover_url || ''
   } catch (err) {
@@ -255,9 +304,46 @@ async function reportSeller() {
     }
   }
 }
+async function audit(status) {
+  let reason = null
+  try {
+    if (status === 2) {
+      const { value } = await ElMessageBox.prompt(
+        '请输入驳回原因',
+        '驳回商品',
+        {
+          inputPattern: /\S+/,
+          inputErrorMessage: '请填写驳回原因',
+        },
+      )
+      reason = value
+    } else {
+      await ElMessageBox.confirm('确定通过该商品审核吗？', '审核商品', {
+        type: 'warning',
+      })
+    }
+  } catch {
+    return
+  }
+
+  auditing.value = true
+  try {
+    await http.put(`/admin/items/${route.params.id}/audit`, {
+      status,
+      reason,
+    })
+    ElMessage.success(status === 1 ? '审核通过' : '已驳回')
+    router.push('/admin')
+  } catch (err) {
+    ElMessage.error(err.response?.data?.detail || '审核失败')
+  } finally {
+    auditing.value = false
+  }
+}
+
 onMounted(async () => {
   await load()
-  if (item.value) {
+  if (item.value && !isPreview.value) {
     loadMessages()
     checkFavorite()
   }
@@ -265,6 +351,10 @@ onMounted(async () => {
 </script>
 
 <style scoped>
+.preview-alert {
+  margin-bottom: 16px;
+}
+
 .detail-cover {
   height: 320px;
   background: #eef6f3;

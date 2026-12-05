@@ -54,11 +54,16 @@ function isActive(path) {
   if (path === '/') {
     return (
       route.path === '/' ||
-      (route.path.startsWith('/items/') && !route.path.endsWith('/edit'))
+      (route.path.startsWith('/items/') &&
+        !route.path.endsWith('/edit') &&
+        route.query.preview !== '1')
     )
   }
   if (path === '/profile') {
     return route.path.startsWith('/profile') || route.path.endsWith('/edit')
+  }
+  if (path === '/admin') {
+    return route.path.startsWith('/admin') || route.query.preview === '1'
   }
   return route.path.startsWith(path)
 }
