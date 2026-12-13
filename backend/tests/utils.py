@@ -5,6 +5,7 @@ def create_item(client, headers, **overrides) -> int:
         "type": 1,
         "price": 100,
         "image_urls": [],
+        "contact_info": "微信：test_contact",
     }
     payload.update(overrides)
     response = client.post("/api/v1/items", headers=headers, json=payload)

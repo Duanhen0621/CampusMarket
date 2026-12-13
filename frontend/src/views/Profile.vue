@@ -130,8 +130,8 @@
                 <div class="muted">
                   {{
                     isSeller(row)
-                      ? row.buyer_phone || '未填写手机号'
-                      : row.seller_phone || '未填写手机号'
+                      ? `买家手机号：${row.buyer_phone || '未填写'}`
+                      : `卖家联系方式：${row.item_contact_info || row.seller_phone || '未填写'}`
                   }}
                 </div>
               </template>
@@ -323,8 +323,8 @@
       width="480px"
     >
       <el-form label-width="100px">
-        <el-form-item label="对方手机号">
-          <span>{{ meetingCounterpartPhone || '未填写，请提醒对方在个人资料中补充' }}</span>
+        <el-form-item label="对方联系方式">
+          <span>{{ meetingCounterpartContact || '对方未填写联系方式' }}</span>
         </el-form-item>
         <el-form-item label="见面时间">
           <el-date-picker
@@ -391,7 +391,7 @@ const meetingVisible = ref(false)
 const meetingReadOnly = ref(false)
 const savingMeeting = ref(false)
 const meetingOrderId = ref(null)
-const meetingCounterpartPhone = ref('')
+const meetingCounterpartContact = ref('')
 const meetingForm = ref({
   meeting_time: null,
   meeting_place: '',
@@ -577,9 +577,9 @@ async function updateOrder(row, targetStatus) {
 function openMeeting(row) {
   meetingOrderId.value = row.id
   meetingReadOnly.value = !(row.status === 0 || row.status === 1)
-  meetingCounterpartPhone.value = isSeller(row)
+  meetingCounterpartContact.value = isSeller(row)
     ? row.buyer_phone || ''
-    : row.seller_phone || ''
+    : row.item_contact_info || row.seller_phone || ''
   meetingForm.value = {
     meeting_time: row.meeting_time ? row.meeting_time.replace('T', ' ').slice(0, 19) : null,
     meeting_place: row.meeting_place || '',

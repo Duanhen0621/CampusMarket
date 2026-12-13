@@ -5,7 +5,7 @@ from app.core.deps import get_current_user
 from app.db.session import get_db
 from app.models.user import User
 from app.schemas.common import ApiResponse, PageData
-from app.schemas.item import ItemCreate, ItemOut, ItemUpdate
+from app.schemas.item import ItemCreate, ItemEditOut, ItemOut, ItemUpdate
 from app.services import item_service
 
 router = APIRouter(prefix="/items", tags=["Item"])
@@ -62,17 +62,17 @@ def get_item(item_id: int, db: Session = Depends(get_db)):
     return ApiResponse(data=item_service.get_public_item(db, item_id))
 
 
-@router.get("/{item_id}/edit", response_model=ApiResponse[ItemOut])
+@router.get("/{item_id}/edit", response_model=ApiResponse[ItemEditOut])
 def get_item_for_edit(
     item_id: int,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
     item = item_service.get_owned_item(db, item_id, current_user)
-    return ApiResponse(data=item_service.to_item_out(item))
+    return ApiResponse(data=item_service.to_item_edit_out(item))
 
 
-@router.put("/{item_id}", response_model=ApiResponse[ItemOut])
+@router.put("/{item_id}", response_model=ApiResponse[ItemEditOut])
 def update_item(
     item_id: int,
     payload: ItemUpdate,
@@ -82,7 +82,7 @@ def update_item(
     item = item_service.get_owned_item(db, item_id, current_user)
     item = item_service.update_item(db, item, payload)
     return ApiResponse(
-        msg="修改成功，重新进入审核", data=item_service.to_item_out(item)
+        msg="修改成功，重新进入审核", data=item_service.to_item_edit_out(item)
     )
 
 

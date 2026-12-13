@@ -104,6 +104,7 @@ def list_my_orders(
                 created_at=order.created_at,
                 item_title=item.title,
                 item_cover_url=urls[0] if urls else None,
+                item_contact_info=item.contact_info,
                 buyer_student_id=buyer_student_id,
                 seller_student_id=seller_student_id,
                 buyer_display_name=buyer_nickname or buyer_student_id,

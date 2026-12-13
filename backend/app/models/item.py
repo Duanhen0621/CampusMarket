@@ -23,6 +23,9 @@ class Item(Base):
     image_urls: Mapped[str | None] = mapped_column(
         String(500), comment="图片 URL，多图以 JSON 数组字符串存储"
     )
+    contact_info: Mapped[str | None] = mapped_column(
+        String(200), comment="卖家联系方式（手机号/微信/QQ/邮箱，发布必填）"
+    )
     status: Mapped[int] = mapped_column(
         Integer,
         nullable=False,

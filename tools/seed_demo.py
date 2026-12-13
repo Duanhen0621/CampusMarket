@@ -283,6 +283,7 @@ def main() -> int:
                 type=item_type,
                 price=Decimal(str(price)) if price is not None else None,
                 image_urls=json.dumps([f"/uploads/{filename}"], ensure_ascii=False),
+                contact_info=f"微信：campus_{owner[-4:]}",
                 status=status,
                 reject_reason=reject_reason,
                 created_at=now - timedelta(days=30 - index),

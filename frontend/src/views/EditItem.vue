@@ -28,6 +28,16 @@
           show-word-limit
         />
       </el-form-item>
+      <el-form-item label="联系方式" required>
+        <el-input
+          v-model="form.contact_info"
+          maxlength="200"
+          placeholder="手机号、微信、QQ、邮箱均可"
+        />
+        <div class="muted contact-tip">
+          买家发起交易意向后才能在“我的订单”里看到，公开页面不展示
+        </div>
+      </el-form-item>
       <el-form-item label="现有图片">
         <div v-if="existingImages.length" class="existing-images">
           <div v-for="(url, index) in existingImages" :key="url" class="image-item">
@@ -76,7 +86,7 @@ const item = ref(null)
 const existingImages = ref([])
 const newFiles = ref([])
 
-const form = reactive({ title: '', description: '', price: null })
+const form = reactive({ title: '', description: '', price: null, contact_info: '' })
 
 const typeText = computed(
   () => ({ 1: '出售', 2: '求购', 3: '交换' })[item.value?.type] || '闲置',
@@ -90,6 +100,7 @@ async function load() {
     form.title = data.data.title
     form.description = data.data.description || ''
     form.price = data.data.price !== null ? Number(data.data.price) : null
+    form.contact_info = data.data.contact_info || ''
     existingImages.value = [...(data.data.image_urls || [])]
   } catch (error) {
     ElMessage.error(error.response?.data?.detail || '加载商品失败')
@@ -108,6 +119,10 @@ async function submit() {
     ElMessage.warning('请填写标题')
     return
   }
+  if (!form.contact_info.trim()) {
+    ElMessage.warning('请填写联系方式（手机号、微信、QQ 或邮箱）')
+    return
+  }
   saving.value = true
   try {
     const uploaded = []
@@ -123,6 +138,7 @@ async function submit() {
       description: form.description || null,
       price: item.value.type === 1 ? form.price : null,
       image_urls: [...existingImages.value, ...uploaded],
+      contact_info: form.contact_info.trim(),
     })
     ElMessage.success('已保存，重新进入审核')
     router.push('/profile')
@@ -137,6 +153,7 @@ onMounted(load)
 </script>
 
 <style scoped>
+.contact-tip { margin-top: 4px; font-size: 12px; }
 .existing-images {
   display: flex;
   flex-wrap: wrap;

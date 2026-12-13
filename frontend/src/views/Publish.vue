@@ -32,6 +32,16 @@
           show-word-limit
         />
       </el-form-item>
+      <el-form-item label="联系方式" required>
+        <el-input
+          v-model="form.contact_info"
+          maxlength="200"
+          placeholder="手机号、微信、QQ、邮箱均可，例如：微信 abc123"
+        />
+        <div class="muted contact-tip">
+          买家发起交易意向后才能在“我的订单”里看到，公开页面不展示
+        </div>
+      </el-form-item>
       <el-form-item label="图片">
         <ImageUploader v-model="form.files" />
       </el-form-item>
@@ -58,12 +68,17 @@ const form = reactive({
   type: 1,
   price: null,
   description: '',
+  contact_info: '',
   files: [],
 })
 
 async function submit() {
   if (!form.title.trim()) {
     ElMessage.warning('请填写标题')
+    return
+  }
+  if (!form.contact_info.trim()) {
+    ElMessage.warning('请填写联系方式（手机号、微信、QQ 或邮箱）')
     return
   }
   loading.value = true
@@ -83,11 +98,13 @@ async function submit() {
       type: form.type,
       price: form.price,
       image_urls: imageUrls,
+      contact_info: form.contact_info.trim(),
     })
     ElMessage.success('发布成功，等待审核')
     form.title = ''
     form.description = ''
     form.price = null
+    form.contact_info = ''
     form.files = []
   } catch (error) {
     ElMessage.error(error.response?.data?.detail || '发布失败')
@@ -96,3 +113,7 @@ async function submit() {
   }
 }
 </script>
+
+<style scoped>
+.contact-tip { margin-top: 4px; font-size: 12px; }
+</style>

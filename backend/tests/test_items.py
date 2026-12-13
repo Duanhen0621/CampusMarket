@@ -11,13 +11,28 @@ def test_publish_requires_price_for_sale(client, student):
     response = client.post(
         "/api/v1/items",
         headers=student,
-        json={"title": "无价格商品", "type": 1, "image_urls": []},
+        json={
+            "title": "无价格商品",
+            "type": 1,
+            "image_urls": [],
+            "contact_info": "微信：test_contact",
+        },
     )
     assert response.status_code == 400
 
 
 def test_publish_audit_and_detail_flow(client, student, admin):
+    missing_contact = client.post(
+        "/api/v1/items",
+        headers=student,
+        json={"title": "没有联系方式", "type": 1, "price": 10},
+    )
+    assert missing_contact.status_code == 422
+
     item_id = create_item(client, student, title="九成新自行车")
+
+    edit_data = client.get(f"/api/v1/items/{item_id}/edit", headers=student)
+    assert edit_data.json()["data"]["contact_info"] == "微信：test_contact"
 
     public_list = client.get("/api/v1/items")
     assert public_list.json()["data"]["total"] == 0
@@ -32,7 +47,9 @@ def test_publish_audit_and_detail_flow(client, student, admin):
 
     public_list = client.get("/api/v1/items")
     assert public_list.json()["data"]["total"] == 1
-    assert client.get(f"/api/v1/items/{item_id}").status_code == 200
+    detail = client.get(f"/api/v1/items/{item_id}")
+    assert detail.status_code == 200
+    assert "contact_info" not in detail.json()["data"]
 
 
 def test_reject_reason_and_resubmit(client, student, admin):

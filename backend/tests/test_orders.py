@@ -169,6 +169,7 @@ def test_order_meeting_and_contact_info(
     row = mine.json()["data"]["list"][0]
     assert row["buyer_phone"] == "13800000002"
     assert row["seller_phone"] == "13800000001"
+    assert row["item_contact_info"] == "微信：test_contact"
     assert row["meeting_place"] is None
 
     public_item = client.get(f"/api/v1/items/{item_id}").json()["data"]

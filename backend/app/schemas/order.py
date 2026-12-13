@@ -32,6 +32,7 @@ class OrderOut(BaseModel):
 
     item_title: str | None = None
     item_cover_url: str | None = None
+    item_contact_info: str | None = None
     buyer_student_id: str | None = None
     seller_student_id: str | None = None
     buyer_display_name: str | None = None

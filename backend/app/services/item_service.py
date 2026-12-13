@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.models.item import Item
 from app.models.user import User
-from app.schemas.item import ItemCreate, ItemOut, ItemUpdate
+from app.schemas.item import ItemCreate, ItemEditOut, ItemOut, ItemUpdate
 from app.services.publish_strategy import get_publish_strategy
 from app.services.user_service import display_name
 
@@ -41,6 +41,12 @@ def to_item_out(item: Item) -> ItemOut:
         reject_reason=item.reject_reason,
         created_at=item.created_at,
     )
+
+
+def to_item_edit_out(item: Item) -> ItemEditOut:
+    data = to_item_out(item).model_dump()
+    data["contact_info"] = item.contact_info
+    return ItemEditOut(**data)
 
 
 def _paginate(db: Session, stmt, page: int, size: int, descending: bool = True):
@@ -117,6 +123,12 @@ def get_owned_item(db: Session, item_id: int, user: User) -> Item:
 
 def create_item(db: Session, user: User, payload: ItemCreate) -> Item:
     get_publish_strategy(payload.type).validate(payload)
+    contact_info = payload.contact_info.strip()
+    if not contact_info:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="请填写联系方式（手机号、微信、QQ 或邮箱）",
+        )
     item = Item(
         user_id=user.id,
         title=payload.title,
@@ -124,6 +136,7 @@ def create_item(db: Session, user: User, payload: ItemCreate) -> Item:
         type=payload.type,
         price=payload.price,
         image_urls=json.dumps(payload.image_urls, ensure_ascii=False),
+        contact_info=contact_info,
         status=0,
     )
     db.add(item)
@@ -138,6 +151,14 @@ def update_item(db: Session, item: Item, payload: ItemUpdate) -> Item:
         data["image_urls"] = json.dumps(
             data["image_urls"] or [], ensure_ascii=False
         )
+    if "contact_info" in data:
+        value = (data["contact_info"] or "").strip()
+        if not value:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="请填写联系方式（手机号、微信、QQ 或邮箱）",
+            )
+        data["contact_info"] = value
     for field, value in data.items():
         setattr(item, field, value)
     # 修改后重新进入审核流程

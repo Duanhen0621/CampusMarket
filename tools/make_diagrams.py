@@ -164,6 +164,7 @@ items_rows = [
  ("type","INT","","1=出售 2=求购 3=交换"),
  ("price","DECIMAL(10,2)","","期望价格"),
  ("image_urls","VARCHAR(500)","","图片 URL（多图）"),
+ ("contact_info","VARCHAR(200)","","卖家联系方式"),
  ("status","INT","","0=待审核 1=展示 2=驳回 3=下架"),
  ("reject_reason","VARCHAR(255)","","驳回原因"),
  ("created_at","DATETIME","","发布时间"),
@@ -327,7 +328,7 @@ user_attrs = ["+user_id: int","+student_id: str","+nickname: str","+password: st
               "+phone: str","+role: int","+status: int"]
 user_methods = ["+login()","+update_profile()","+verify_token()"]
 item_attrs = ["+item_id: int","+user_id: int","+title: str","+type: int","+price: Decimal",
-              "+image_urls: str","+status: int","+reject_reason: str"]
+              "+image_urls: str","+contact_info: str","+status: int","+reject_reason: str"]
 item_methods = ["+create_item()","+update_item()","+off_shelf()"]
 report_attrs = ["+report_id: int","+reporter_id: int","+target_type: int","+target_id: int",
                 "+reason: str","+status: int","+handler_id: int"]
