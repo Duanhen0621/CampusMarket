@@ -134,7 +134,7 @@ def svg_page(w, h, body):
             f'{body}</svg>')
 
 # ---------------- ER diagram ----------------
-W, H = 2800, 2080
+W, H = 2800, 2240
 C_USERS   = ("#EFD9F5", "#FBF4FD", "#B07CC6")
 C_ITEMS   = ("#CCEFEA", "#EDF9F7", "#4FB3A9")
 C_MSG     = ("#FFE3C6", "#FFF7EE", "#E0A163")
@@ -188,6 +188,9 @@ order_rows = [
  ("buyer_id","INT","FK","买家"),
  ("seller_id","INT","FK","卖家"),
  ("status","INT","","0=待确认 1=交易中 2=完成 3=取消"),
+ ("meeting_time","DATETIME","","约定见面时间"),
+ ("meeting_place","VARCHAR(255)","","约定见面地点"),
+ ("contact_note","VARCHAR(255)","","约见备注"),
  ("created_at","DATETIME","","创建时间"),
  ("(业务规则)","—","","同一商品仅一条活跃订单"),
 ]
@@ -281,7 +284,7 @@ er_svg = svg_page(W, H, "".join(body))
 open(os.path.join(OUT,"ER.svg"),"w",encoding="utf-8").write(er_svg)
 
 # ---------------- UML diagram ----------------
-W2, H2 = 2500, 2620
+W2, H2 = 2500, 2780
 U_AUDIT = ("#D8E9F8", "#6FA8DC")
 U_USER  = ("#F1DDF2", "#B07CC6")
 U_ITEM  = ("#D6F1EC", "#4FB3A9")
@@ -332,8 +335,9 @@ report_methods = ["+create_report()","+get_pending_reports()"]
 app_attrs = ["+application_id: int","+user_id: int","+reason: str","+status: int",
              "+reviewer_id: int","+review_note: str"]
 app_methods = ["+apply()","+review()"]
-order_attrs = ["+order_id: int","+item_id: int","+buyer_id: int","+seller_id: int","+status: int"]
-order_methods = ["+create_order()","+confirm_trade()","+cancel_order()"]
+order_attrs = ["+order_id: int","+item_id: int","+buyer_id: int","+seller_id: int","+status: int",
+               "+meeting_time: datetime","+meeting_place: str","+contact_note: str"]
+order_methods = ["+create_order()","+confirm_trade()","+cancel_order()","+update_meeting()"]
 
 for (x,y,w), name, attrs, meths, cols in [
     ((760,60,720),  "AuditService", audit_attrs, audit_methods, U_AUDIT),

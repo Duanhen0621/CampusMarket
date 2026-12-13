@@ -257,10 +257,10 @@ async function createOrder() {
   if (!requireLogin()) return
   try {
     await http.post('/orders', { item_id: Number(route.params.id) })
-    ElMessage.success('订单已发起，请等待卖家确认')
+    ElMessage.success('交易意向已发起，请等待卖家确认')
     router.push({ name: 'profile' })
   } catch (err) {
-    ElMessage.error(err.response?.data?.detail || '发起订单失败')
+    ElMessage.error(err.response?.data?.detail || '发起交易意向失败')
   }
 }
 

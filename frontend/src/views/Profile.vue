@@ -118,13 +118,34 @@
                 {{ isSeller(row) ? '卖家' : '买家' }}
               </template>
             </el-table-column>
-            <el-table-column label="对方" width="130">
+            <el-table-column label="对方" width="170">
               <template #default="{ row }">
-                {{
-                  isSeller(row)
-                    ? row.buyer_display_name || row.buyer_student_id
-                    : row.seller_display_name || row.seller_student_id
-                }}
+                <div>
+                  {{
+                    isSeller(row)
+                      ? row.buyer_display_name || row.buyer_student_id
+                      : row.seller_display_name || row.seller_student_id
+                  }}
+                </div>
+                <div class="muted">
+                  {{
+                    isSeller(row)
+                      ? row.buyer_phone || '未填写手机号'
+                      : row.seller_phone || '未填写手机号'
+                  }}
+                </div>
+              </template>
+            </el-table-column>
+            <el-table-column label="约见信息" width="190">
+              <template #default="{ row }">
+                <div v-if="row.meeting_time || row.meeting_place">
+                  <div>{{ row.meeting_time ? formatTime(row.meeting_time) : '时间待定' }}</div>
+                  <div class="muted">{{ row.meeting_place || '地点待定' }}</div>
+                </div>
+                <span v-else class="muted">未约定</span>
+                <el-button link type="primary" size="small" @click="openMeeting(row)">
+                  {{ row.status === 0 || row.status === 1 ? '设置' : '查看' }}
+                </el-button>
               </template>
             </el-table-column>
             <el-table-column label="状态" width="100">
@@ -295,6 +316,59 @@
         </el-button>
       </template>
     </el-dialog>
+
+    <el-dialog
+      v-model="meetingVisible"
+      :title="meetingReadOnly ? '约见信息' : '设置约见信息'"
+      width="480px"
+    >
+      <el-form label-width="100px">
+        <el-form-item label="对方手机号">
+          <span>{{ meetingCounterpartPhone || '未填写，请提醒对方在个人资料中补充' }}</span>
+        </el-form-item>
+        <el-form-item label="见面时间">
+          <el-date-picker
+            v-model="meetingForm.meeting_time"
+            type="datetime"
+            format="YYYY-MM-DD HH:mm"
+            value-format="YYYY-MM-DD HH:mm:ss"
+            placeholder="选择见面时间"
+            :disabled="meetingReadOnly"
+            style="width: 100%"
+          />
+        </el-form-item>
+        <el-form-item label="见面地点">
+          <el-input
+            v-model="meetingForm.meeting_place"
+            maxlength="255"
+            :disabled="meetingReadOnly"
+            placeholder="例如：图书馆东门"
+          />
+        </el-form-item>
+        <el-form-item label="备注">
+          <el-input
+            v-model="meetingForm.contact_note"
+            type="textarea"
+            :rows="3"
+            maxlength="255"
+            show-word-limit
+            :disabled="meetingReadOnly"
+            placeholder="例如：到了打电话，请当面验货"
+          />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="meetingVisible = false">关闭</el-button>
+        <el-button
+          v-if="!meetingReadOnly"
+          type="primary"
+          :loading="savingMeeting"
+          @click="saveMeeting"
+        >
+          保存
+        </el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -313,6 +387,16 @@ const favLoading = ref(false)
 const favorites = ref([])
 const orderLoading = ref(false)
 const orders = ref([])
+const meetingVisible = ref(false)
+const meetingReadOnly = ref(false)
+const savingMeeting = ref(false)
+const meetingOrderId = ref(null)
+const meetingCounterpartPhone = ref('')
+const meetingForm = ref({
+  meeting_time: null,
+  meeting_place: '',
+  contact_note: '',
+})
 const reportLoading = ref(false)
 const myReports = ref([])
 
@@ -487,6 +571,38 @@ async function updateOrder(row, targetStatus) {
     if (error !== 'cancel' && error !== 'close') {
       ElMessage.error(error.response?.data?.detail || '操作失败')
     }
+  }
+}
+
+function openMeeting(row) {
+  meetingOrderId.value = row.id
+  meetingReadOnly.value = !(row.status === 0 || row.status === 1)
+  meetingCounterpartPhone.value = isSeller(row)
+    ? row.buyer_phone || ''
+    : row.seller_phone || ''
+  meetingForm.value = {
+    meeting_time: row.meeting_time ? row.meeting_time.replace('T', ' ').slice(0, 19) : null,
+    meeting_place: row.meeting_place || '',
+    contact_note: row.contact_note || '',
+  }
+  meetingVisible.value = true
+}
+
+async function saveMeeting() {
+  savingMeeting.value = true
+  try {
+    await http.put(`/orders/${meetingOrderId.value}/meeting`, {
+      meeting_time: meetingForm.value.meeting_time || null,
+      meeting_place: meetingForm.value.meeting_place.trim() || null,
+      contact_note: meetingForm.value.contact_note.trim() || null,
+    })
+    ElMessage.success('约见信息已保存')
+    meetingVisible.value = false
+    loadOrders()
+  } catch (error) {
+    ElMessage.error(error.response?.data?.detail || '保存约见信息失败')
+  } finally {
+    savingMeeting.value = false
   }
 }
 

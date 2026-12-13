@@ -14,6 +14,12 @@ class OrderStatusUpdate(BaseModel):
     )
 
 
+class OrderMeetingUpdate(BaseModel):
+    meeting_time: datetime | None = None
+    meeting_place: str | None = Field(default=None, max_length=255)
+    contact_note: str | None = Field(default=None, max_length=255)
+
+
 class OrderOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -30,3 +36,8 @@ class OrderOut(BaseModel):
     seller_student_id: str | None = None
     buyer_display_name: str | None = None
     seller_display_name: str | None = None
+    buyer_phone: str | None = None
+    seller_phone: str | None = None
+    meeting_time: datetime | None = None
+    meeting_place: str | None = None
+    contact_note: str | None = None

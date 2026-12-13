@@ -44,16 +44,16 @@ FONT_CANDIDATES = [
 ]
 
 USERS = [
-    ("20260000", "平台管理员", 2),
-    ("20260001", "阿杰", 1),
-    ("20260002", "小满", 0),
-    ("20260003", None, 1),
-    ("20260004", "小雨", 0),
-    ("20260005", "阿哲", 0),
-    ("20260006", "栗子", 0),
-    ("20260007", "木木", 0),
-    ("20260008", "安然", 0),
-    ("20260009", "子涵", 0),
+    ("20260000", "平台管理员", 2, "13800000000"),
+    ("20260001", "阿杰", 1, "13800000001"),
+    ("20260002", "小满", 0, "13800000002"),
+    ("20260003", None, 1, "13800000003"),
+    ("20260004", "小雨", 0, "13800000004"),
+    ("20260005", "阿哲", 0, "13800000005"),
+    ("20260006", "栗子", 0, "13800000006"),
+    ("20260007", "木木", 0, "13800000007"),
+    ("20260008", "安然", 0, "13800000008"),
+    ("20260009", "子涵", 0, "13800000009"),
 ]
 
 # key, owner, title, description, type, price, color, subtitle, status, reject_reason
@@ -128,6 +128,16 @@ ORDERS = [
     ("helmet", "20260009", "20260002", 1, 1),
     ("tent", "20260006", "20260004", 3, 4),
 ]
+
+# item, days_from_now, place, note
+ORDER_MEETINGS = {
+    "powerbank": (-20, "教学楼 A 座一层", "交易已完成"),
+    "bike": (1, "图书馆东门", "周六下午三点，到了打电话"),
+    "keyboard": (2, "一食堂门口", "晚上六点后方便"),
+    "tennis": (1, "体育馆门口", "下午四点见"),
+    "fridge": (2, "8 号宿舍楼下", "周末上午都可以"),
+    "helmet": (1, "图书馆北门", "中午十二点半"),
+}
 
 # reporter, target_type, target, reason, status, handler, note, days_ago, handled_days_ago
 REPORTS = [
@@ -247,13 +257,14 @@ def main() -> int:
         upload_dir.mkdir(parents=True, exist_ok=True)
 
         users = {}
-        for index, (student_id, nickname, role) in enumerate(USERS):
+        for index, (student_id, nickname, role, phone) in enumerate(USERS):
             user = User(
                 student_id=student_id,
                 password=hash_password(student_id),
                 nickname=nickname,
                 role=role,
                 status=1,
+                phone=phone,
                 created_at=now - timedelta(days=45 - index),
             )
             db.add(user)
@@ -300,12 +311,18 @@ def main() -> int:
             )
 
         for key, buyer, seller, order_status, days_ago in ORDERS:
+            meeting = ORDER_MEETINGS.get(key)
             db.add(
                 Order(
                     item_id=items[key].id,
                     buyer_id=users[buyer].id,
                     seller_id=users[seller].id,
                     status=order_status,
+                    meeting_time=(
+                        now + timedelta(days=meeting[0]) if meeting else None
+                    ),
+                    meeting_place=meeting[1] if meeting else None,
+                    contact_note=meeting[2] if meeting else None,
                     created_at=now - timedelta(days=days_ago),
                 )
             )
@@ -354,9 +371,9 @@ def main() -> int:
         print(f"  订单 {len(ORDERS)}，举报 {len(REPORTS)}，管理员申请 {len(APPLICATIONS)}")
         print()
         print("演示账号（密码均与学号相同）：")
-        for student_id, nickname, role in USERS:
+        for student_id, nickname, role, phone in USERS:
             role_name = {0: "学生", 1: "管理员", 2: "超级管理员"}[role]
-            print(f"  {student_id}  {nickname or '（无昵称）'}  {role_name}")
+            print(f"  {student_id}  {nickname or '（无昵称）'}  {role_name}  {phone}")
         return 0
     finally:
         db.close()

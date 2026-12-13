@@ -5,7 +5,12 @@ from app.core.deps import get_current_user
 from app.db.session import get_db
 from app.models.user import User
 from app.schemas.common import ApiResponse, PageData
-from app.schemas.order import OrderCreate, OrderOut, OrderStatusUpdate
+from app.schemas.order import (
+    OrderCreate,
+    OrderMeetingUpdate,
+    OrderOut,
+    OrderStatusUpdate,
+)
 from app.services import order_service
 
 router = APIRouter(prefix="/orders", tags=["Order"])
@@ -41,6 +46,25 @@ def my_orders(
     )
     return ApiResponse(
         data=PageData(total=total, page=page, size=size, list=rows)
+    )
+
+
+@router.put("/{order_id}/meeting", response_model=ApiResponse[dict])
+def update_order_meeting(
+    order_id: int,
+    payload: OrderMeetingUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    order = order_service.update_meeting(db, current_user, order_id, payload)
+    return ApiResponse(
+        msg="约见信息已保存",
+        data={
+            "order_id": order.id,
+            "meeting_time": order.meeting_time,
+            "meeting_place": order.meeting_place,
+            "contact_note": order.contact_note,
+        },
     )
 
 

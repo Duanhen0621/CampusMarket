@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session, aliased
 from app.models.item import Item
 from app.models.order import Order
 from app.models.user import User
-from app.schemas.order import OrderOut
+from app.schemas.order import OrderMeetingUpdate, OrderOut
 from app.services.item_service import load_image_urls
 
 ACTIVE_STATUSES = (0, 1)
@@ -70,6 +70,8 @@ def list_my_orders(
             seller.student_id,
             buyer.nickname,
             seller.nickname,
+            buyer.phone,
+            seller.phone,
         )
         .join(Item, Order.item_id == Item.id)
         .join(buyer, Order.buyer_id == buyer.id)
@@ -88,6 +90,8 @@ def list_my_orders(
         seller_student_id,
         buyer_nickname,
         seller_nickname,
+        buyer_phone,
+        seller_phone,
     ) in rows:
         urls = load_image_urls(item)
         result.append(
@@ -104,6 +108,11 @@ def list_my_orders(
                 seller_student_id=seller_student_id,
                 buyer_display_name=buyer_nickname or buyer_student_id,
                 seller_display_name=seller_nickname or seller_student_id,
+                buyer_phone=buyer_phone,
+                seller_phone=seller_phone,
+                meeting_time=order.meeting_time,
+                meeting_place=order.meeting_place,
+                contact_note=order.contact_note,
             )
         )
     return total, result
@@ -159,6 +168,36 @@ def update_status(
         item = db.get(Item, order.item_id)
         if item is not None:
             item.status = 3
+
+    db.commit()
+    db.refresh(order)
+    return order
+
+
+def update_meeting(
+    db: Session, user: User, order_id: int, payload: OrderMeetingUpdate
+) -> Order:
+    order = db.get(Order, order_id)
+    if order is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="订单不存在"
+        )
+    if user.id not in (order.buyer_id, order.seller_id):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, detail="无权操作该订单"
+        )
+    if order.status in (2, 3):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="订单已结束，不能再修改约见信息",
+        )
+
+    data = payload.model_dump(exclude_unset=True)
+    for field in ("meeting_place", "contact_note"):
+        if field in data and data[field] is not None:
+            data[field] = data[field].strip() or None
+    for field, value in data.items():
+        setattr(order, field, value)
 
     db.commit()
     db.refresh(order)
