@@ -1,5 +1,5 @@
 <template>
-  <div>
+  <div class="uploader">
     <el-upload
       v-model:file-list="fileList"
       list-type="picture-card"
@@ -10,10 +10,14 @@
       :on-remove="handleChange"
       :on-exceed="handleExceed"
     >
-      <span class="upload-plus">+</span>
+      <div class="upload-trigger">
+        <AppIcon name="image" :size="24" />
+        <span>添加图片</span>
+      </div>
     </el-upload>
-    <div class="muted">
-      支持 JPG / PNG / WebP，单张不超过 5MB；上传后自动压缩并返回 URL。
+    <div class="upload-hint">
+      <AppIcon name="info" :size="14" />
+      <span>支持 JPG / PNG / WebP，单张不超过 5MB，最多 {{ limit }} 张；上传后会自动压缩并返回 URL。</span>
     </div>
   </div>
 </template>
@@ -21,6 +25,8 @@
 <script setup>
 import { ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
+
+import AppIcon from '@/components/AppIcon.vue'
 
 const props = defineProps({
   modelValue: { type: Array, default: () => [] },
@@ -53,9 +59,33 @@ function handleExceed() {
 </script>
 
 <style scoped>
-.upload-plus {
-  font-size: 28px;
+.uploader {
+  width: 100%;
+}
+
+.upload-trigger {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  color: inherit;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.upload-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 8px;
   color: var(--cm-muted);
-  line-height: 1;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.upload-hint :deep(.app-icon) {
+  margin-top: 2px;
+  flex: none;
 }
 </style>
