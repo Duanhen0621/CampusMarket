@@ -18,9 +18,10 @@ from decimal import Decimal
 from pathlib import Path
 
 BACKEND_DIR = Path(__file__).resolve().parents[1] / "backend"
+TOOLS_DIR = Path(__file__).resolve().parent
+sys.path.insert(0, str(TOOLS_DIR))
 sys.path.insert(0, str(BACKEND_DIR))
 
-from PIL import Image, ImageDraw, ImageFont
 from sqlalchemy import delete, func, select
 from sqlalchemy.exc import SQLAlchemyError
 
@@ -34,14 +35,7 @@ from app.models.message import Message
 from app.models.order import Order
 from app.models.report import Report
 from app.models.user import User
-
-FONT_CANDIDATES = [
-    "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
-    "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc",
-    "C:/Windows/Fonts/msyh.ttc",
-    "C:/Windows/Fonts/simhei.ttf",
-    "/System/Library/Fonts/PingFang.ttc",
-]
+from demo_covers import make_demo_cover
 
 USERS = [
     ("20260000", "平台管理员", 2, "13800000000"),
@@ -162,61 +156,6 @@ APPLICATIONS = [
 ]
 
 
-def find_font(size):
-    for candidate in FONT_CANDIDATES:
-        path = Path(candidate)
-        if path.exists():
-            try:
-                return ImageFont.truetype(str(path), size)
-            except OSError:
-                continue
-    return None
-
-
-def make_image(title, subtitle, color, path):
-    width, height = 1000, 750
-    top = tuple(min(255, c + 45) for c in color)
-    bottom = tuple(max(0, c - 40) for c in color)
-    image = Image.new("RGB", (width, height))
-    draw = ImageDraw.Draw(image)
-    for y in range(height):
-        t = y / height
-        draw.line(
-            [(0, y), (width, y)],
-            fill=tuple(int(top[i] * (1 - t) + bottom[i] * t) for i in range(3)),
-        )
-    draw.rounded_rectangle(
-        [70, height // 2 - 150, width - 70, height // 2 + 150],
-        radius=36,
-        fill=(255, 255, 255),
-    )
-    title_font = find_font(52 if len(title) <= 11 else 42)
-    sub_font = find_font(30)
-    if title_font is not None:
-        bbox = draw.textbbox((0, 0), title, font=title_font)
-        draw.text(
-            ((width - (bbox[2] - bbox[0])) / 2, height // 2 - 105),
-            title,
-            font=title_font,
-            fill="#1f2329",
-        )
-        bbox = draw.textbbox((0, 0), subtitle, font=sub_font)
-        draw.text(
-            ((width - (bbox[2] - bbox[0])) / 2, height // 2 + 30),
-            subtitle,
-            font=sub_font,
-            fill="#6b7280",
-        )
-    else:
-        draw.text(
-            (width / 2 - 170, height // 2 - 10),
-            "CAMPUS MARKET",
-            font=ImageFont.load_default(),
-            fill="#1f2329",
-        )
-    image.save(path, "JPEG", quality=88)
-
-
 def clear_data(db):
     for model in (
         AdminApplication,
@@ -275,7 +214,7 @@ def main() -> int:
         for index, spec in enumerate(ITEMS):
             key, owner, title, description, item_type, price, color, subtitle, status, reject_reason = spec
             filename = f"demo_{key}.jpg"
-            make_image(title, subtitle, color, upload_dir / filename)
+            make_demo_cover(key, title, subtitle, color, item_type, upload_dir / filename)
             item = Item(
                 user_id=users[owner].id,
                 title=title,
