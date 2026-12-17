@@ -43,7 +43,7 @@ npm run dev
 - 接口文档：<http://127.0.0.1:8000/docs>
 - 健康检查：<http://127.0.0.1:8000/api/v1/health>
 
-## 新组员初始化（建表 + 演示数据）
+## 初始化（建表 + 演示数据）
 
 新电脑只需要配置好 MySQL，执行一次初始化脚本即可建库、建表并写入演示数据：
 
@@ -55,9 +55,7 @@ npm run dev
 scripts\setup_demo.bat
 ```
 
-首次运行会创建 `backend/.venv`、安装后端依赖、创建 `CampusMarket` 数据库、执行 Alembic 迁移，并写入演示数据。
-
-需要清空旧数据重新生成时加 `--reset`。
+首次运行会创建 `backend/.venv`、安装后端依赖、创建 `CampusMarket` 数据库、执行 Alembic 迁移，并写入演示数据，需要清空旧数据重新生成时加 `--reset`。
 
 如果 MySQL 账号没有建库权限，请先手动创建 `CampusMarket` 数据库（utf8mb4），再重新运行脚本。
 
