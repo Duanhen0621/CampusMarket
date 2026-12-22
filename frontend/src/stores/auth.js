@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 
 import http from '@/api/http'
-
+//123
 export const useAuthStore = defineStore('auth', {
   state: () => ({
     token: localStorage.getItem('token') || '',
